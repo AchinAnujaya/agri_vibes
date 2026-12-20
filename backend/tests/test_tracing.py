@@ -135,4 +135,4 @@ def test_observability_records_guardrail_scores_and_blocking_tags(client, vector
 
     assert body["guardrails"] == ["prompt_injection"]
     _, root_meta = tracer.runs[0]
-    assert root_meta["langfuse_tags"] == ["guardrails:on", "guardrails:blocked", "guardrail:prompt_injection"]
+    assert root_meta["langfuse_tags"] == ["guardrails:on", "lang:en", "guardrails:blocked", "guardrail:prompt_injection"]

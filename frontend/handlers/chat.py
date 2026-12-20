@@ -39,11 +39,14 @@ def suggest(turns: list[Turn], event: gr.SelectData):
     return ask(event.value["text"], turns)
 
 
-def answer(question: str, thread_id: str | None, turns: list[Turn]):
+def answer(question: str, thread_id: str | None, turns: list[Turn], language: str = "auto"):
     """Sends the question to POST /chat and fills the chat, the header and the sidebar."""
     thread_id = thread_id or None  # the hidden textbox holds "" for a new conversation
     try:
-        reply = client.agrivibe.chat(question, thread_id)
+        if language and language != "auto":
+            reply = client.agrivibe.chat(question, thread_id, language=language)
+        else:
+            reply = client.agrivibe.chat(question, thread_id)
     except ConversationNotFound as error:
         log_turn(thread_id=thread_id, status="not_found")
         return messages.chat_messages([], failed=(question, str(error))), None, [], header_for([]), thread_list(None)

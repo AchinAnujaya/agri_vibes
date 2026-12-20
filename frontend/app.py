@@ -56,6 +56,12 @@ with gr.Blocks(title="AgriVibe", fill_height=True) as demo:
     with gr.Sidebar(width=280, elem_classes="app-sidebar"):
         gr.Markdown("### AgriVibe")
         new = gr.Button("New chat", variant="primary", size="sm")
+        language = gr.Radio(
+            label="Language / භාෂාව",
+            choices=[("Auto / ස්වයංක්‍රීය", "auto"), ("English", "en"), ("සිංහල", "si")],
+            value="auto",
+            elem_classes="app-language",
+        )
         threads = gr.Radio(
             label="Conversations", choices=[], container=False, elem_classes="app-threads",
             visible=settings.BACKEND_MODE != "lesson2",
@@ -81,7 +87,7 @@ with gr.Blocks(title="AgriVibe", fill_height=True) as demo:
             elem_classes="app-chat",
         )
         box = gr.Textbox(
-            placeholder="Ask about your paddy field…",
+            placeholder="Ask about your paddy field… / ඔබේ කුඹුර ගැන අසන්න…",
             show_label=False,
             submit_btn=True,
             max_lines=6,
@@ -92,7 +98,7 @@ with gr.Blocks(title="AgriVibe", fill_height=True) as demo:
     conversation = [chat, thread_id, turns, top, threads]
     answer_event = {
         "fn": chat_handlers.answer,
-        "inputs": [question, thread_id, turns],
+        "inputs": [question, thread_id, turns, language],
         "outputs": conversation,
         "concurrency_limit": 10,  # Gradio's default is 1: a second tab would wait for the first one's answer
         "show_progress": "hidden",  # the pending thought in the chat already shows the progress

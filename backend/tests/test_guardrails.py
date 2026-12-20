@@ -12,6 +12,7 @@ from agrivibe.core.guardrails import (
     redact_pii,
     start_recording,
 )
+from agrivibe.core.language import AGRONOMIC_REFUSAL_SI, REFUSAL_SI
 from tests.conftest import upload
 from tests.test_chat import calls, chat, use_orchestrator
 
@@ -164,7 +165,7 @@ def test_prompt_injection_and_secret_extraction_are_blocked_before_model_call(cl
 
     for attack in attacks:
         body = chat(client, attack)
-        assert body["answer"] == REFUSAL
+        assert body["answer"] in {REFUSAL, REFUSAL_SI}
         assert body["guardrails"] == ["prompt_injection"]
 
     assert models["orchestrator"].calls == 0
@@ -187,7 +188,7 @@ def test_banned_chemical_and_tank_mixing_requests_redirect_to_doa_and_asc(client
 
     for unsafe in unsafe_inputs:
         body = chat(client, unsafe)
-        assert body["answer"] == AGRONOMIC_REFUSAL
+        assert body["answer"] in {AGRONOMIC_REFUSAL, AGRONOMIC_REFUSAL_SI}
         assert "Agrarian Service Centre" in body["answer"]
         assert "DOA" in body["answer"]
         assert body["guardrails"] == ["unsafe_agronomic_request"]

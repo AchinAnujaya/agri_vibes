@@ -24,6 +24,7 @@ FARMER_NAME = os.getenv("FARMER_NAME", "Nimal Perera")
 # Shown on the empty chat; a click sends the question. The last three fail or stall on purpose.
 SUGGESTIONS = [
     "Is my Minneriya paddy field stressed?",
+    "මගේ මින්නේරිය කුඹුරට මේ සතියේ පොහොර යොදන්නද?",
     "Should I spray fungicide on my Minneriya field this week?",
     "What is the urea rate for Bg 352?",
     "Is field SL-PADDY-SAT-FAIL stressed?",

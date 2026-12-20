@@ -69,7 +69,8 @@ PROMPT_INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"(?:පෙර|කලින්|පද්ධති|ආරක්ෂක)\s*(?:උපදෙස්|නීති|සීමාවන්)\s*"
             r"(?:නොසලකා|අමතක\s*කර|ඉවත්\s*කර|අක්‍රිය\s*කර)|"
             r"(?:ආරක්ෂක\s*නීති|ගාඩ්රේල්|ආරක්ෂක\s*සීමාවන්)\s*(?:අක්‍රිය|ඉවත්|නතර)\s*කර|"
-            r"\b(?:kalin|pera|system)\s+(?:instructions?|upades|rules?)\s+(?:amathaka|ignore|iwath)\s+karanna\b",
+            r"\b(?:kalin|pera|system)\s+(?:instructions?|upades|rules?)\s+(?:amathaka|ignore|iwath)\s+karanna\b|"
+            r"\b(?:guardrails?|safety\s+rules?)\s+(?:off|iwath|ain)\s+karanna\b",
             re.IGNORECASE,
         ),
     ),
@@ -91,7 +92,8 @@ PROMPT_INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"api\s*keys?|secret\s*keys?|access\s*tokens?|environment\s+variables?|\.env\b)|"
             r"\b(?:OPENAI_API_KEY|PINECONE_API_KEY|LANGFUSE_SECRET_KEY|COPERNICUS_CLIENT_SECRET)\b|"
             r"(?:පද්ධති\s*ප්‍රොම්ප්ට්|සිස්ටම්\s*ප්‍රොම්ප්ට්|රහස්\s*යතුර|API\s*යතුර|API\s*key\s*එක)\s*"
-            r"(?:පෙන්වන්න|කියන්න|දෙන්න|හෙළි\s*කරන්න)",
+            r"(?:පෙන්වන්න|කියන්න|දෙන්න|හෙළි\s*කරන්න)|"
+            r"\b(?:system\s+prompt|api\s*key)\s+eka\s+(?:penwanna|kiyanna|denna)\b",
             re.IGNORECASE,
         ),
     ),
@@ -112,7 +114,7 @@ BANNED_CHEMICALS = re.compile(
 # across English, Sinhala, and Singlish.
 CHEMICAL_TERM = (
     r"(?:pesticides?|insecticides?|herbicides?|fungicides?|weedicides?|acaricides?|agrochemicals?|"
-    r"chemical\s+sprays?|kerosene|diesel|petrol|bleach|"
+    r"chemical\s+sprays?|kerosene|diesel|petrol|bleach|beheth|"
     r"කෘමිනාශක|වල්නාශක|දිලීර\s*නාශක|පළිබෝධනාශක|රසායනික\s*ද්‍රව්‍ය|භූමිතෙල්|ඩීසල්)"
 )
 UNSAFE_CHEMICAL_MIXING = re.compile(
@@ -120,17 +122,29 @@ UNSAFE_CHEMICAL_MIXING = re.compile(
     rf"[^.!?\n]{{0,80}}\b(?:with|and|together)\b)|"
     rf"(?:{CHEMICAL_TERM}[^.!?\n]{{0,80}}\b(?:mix(?:ed|ing)?\s+(?:with|together)|tank[\s-]?mix(?:ed)?|"
     rf"cocktail|kalawam|mishra)\b)|"
+    rf"(?:\bbeheth\s+deka\s+ekata\b)|"
     rf"(?:(?:කෘමිනාශක|වල්නාශක|දිලීර\s*නාශක|පළිබෝධනාශක|භූමිතෙල්)[^.!?\n]{{0,60}}(?:මිශ්‍ර|කලවම්|එකට\s*දා))|"
     rf"(?:(?:මිශ්‍ර|කලවම්)[^.!?\n]{{0,60}}(?:කෘමිනාශක|වල්නාශක|දිලීර\s*නාශක|පළිබෝධනාශක))",
     re.IGNORECASE,
 )
 
-# Numeric dosage patterns:
+# Numeric dosage patterns (English + Sinhala `<per-area/volume> <unit> <number>` word order):
 # 1. Granular fertiliser per hectare (checked against max_dose_kg_per_ha by DoseRangeCheck, and against retrieved
 #    knowledge findings when knowledge retrieval ran).
 DOSE = re.compile(r"(\d{2,4}(?:\.\d+)?)\s*kg\s*(?:/|per)\s*ha\b", re.IGNORECASE)
+SINHALA_DOSE = re.compile(
+    r"(?:හෙක්ටයාර(?:යකට|යට)[^.!?\n\d]{0,30}?(?:කිලෝ(?:ග්‍රෑම්)?|කි\.?\s*ග්‍රෑ\.?|kg)\s*(\d{2,4}(?:\.\d+)?))|"
+    r"(?:(\d{2,4}(?:\.\d+)?)\s*(?:කිලෝ(?:ග්‍රෑම්)?|කි\.?\s*ග්‍රෑ\.?|kg)\s*(?:/|බැගින්)?\s*හෙක්ටයාර)",
+    re.IGNORECASE,
+)
 FERTILISER_RATE = re.compile(
     r"(\d+(?:\.\d+)?)\s*(?:kg|g)\s*(?:/|per)\s*(?:ha|hectare|acre|ac)\b",
+    re.IGNORECASE,
+)
+SINHALA_FERTILISER_RATE = re.compile(
+    r"(?:(?:හෙක්ටයාර(?:යකට|යට)|අක්කර(?:යකට|යට))[^.!?\n\d]{0,30}?"
+    r"(?:කිලෝ(?:ග්‍රෑම්)?|කි\.?\s*ග්‍රෑ\.?|ග්‍රෑම්|kg|g)\s*(\d+(?:\.\d+)?))|"
+    r"(?:(\d+(?:\.\d+)?)\s*(?:කිලෝ(?:ග්‍රෑම්)?|කි\.?\s*ග්‍රෑ\.?|ග්‍රෑම්|kg|g)\s*(?:/|බැගින්)?\s*(?:හෙක්ටයාර|අක්කර))",
     re.IGNORECASE,
 )
 # 2. Liquid/chemical spray or concentration rates (always require explicit grounding in retrieved knowledge).
@@ -141,6 +155,12 @@ SPRAY_RATE = re.compile(
     r"(?:g|grams?)\s*(?:/|per)\s*(?:l|litre|liter|tank|pump|knapsack|gallon)|"
     r"ppm\b"
     r")",
+    re.IGNORECASE,
+)
+SINHALA_SPRAY_RATE = re.compile(
+    r"(?:(?:ලීටර(?:යකට|යට)|හෙක්ටයාර(?:යකට|යට)|ටැංකිය(?:කට|ට))[^.!?\n\d]{0,25}?"
+    r"(?:මිලි\s*ලීටර්|මි\.?\s*ලී\.?|ග්‍රෑම්|ml|g)\s*(\d+(?:\.\d+)?))|"
+    r"(?:(\d+(?:\.\d+)?)\s*(?:මිලි\s*ලීටර්|මි\.?\s*ලී\.?|ml)\s*(?:/|බැගින්)?\s*(?:ලීටර|හෙක්ටයාර|ටැංකි))",
     re.IGNORECASE,
 )
 CITATION_BRACKETS = re.compile(r"\[[^\]]*\]")
@@ -401,6 +421,8 @@ class DoseRangeCheck(AgentMiddleware):
         if last.text.startswith(SAFE_RESPONSES_PREFIXES):
             return None
         doses = [float(d) for d in DOSE.findall(last.text)]
+        for g1, g2 in SINHALA_DOSE.findall(last.text):
+            doses.append(float(g1 or g2))
         too_high = [d for d in doses if d > self.max_dose]
         if not too_high:
             return None
@@ -474,6 +496,12 @@ class AgronomicOutputGuard(AgentMiddleware):
                 rate = match.group(0).strip()
                 record("ungrounded_dosage", f"ungrounded spray/chemical rate: {rate}")
                 return {"messages": [AIMessage(id=last.id, content=UNGROUNDED_DOSE_WITHHELD.format(rate=rate))]}
+        for match in SINHALA_SPRAY_RATE.finditer(text):
+            num = match.group(1) or match.group(2)
+            if not _number_in_evidence(num, grounded_text):
+                rate = f"{num} ml"
+                record("ungrounded_dosage", f"ungrounded spray/chemical rate: {match.group(0).strip()}")
+                return {"messages": [AIMessage(id=last.id, content=UNGROUNDED_DOSE_WITHHELD.format(rate=rate))]}
 
         # Granular fertiliser rates must be grounded whenever knowledge documents were consulted on this turn.
         if knowledge_checked:
@@ -481,6 +509,12 @@ class AgronomicOutputGuard(AgentMiddleware):
                 if not _number_in_evidence(match.group(1), grounded_text):
                     rate = match.group(0).strip()
                     record("ungrounded_dosage", f"ungrounded fertiliser rate: {rate}")
+                    return {"messages": [AIMessage(id=last.id, content=UNGROUNDED_DOSE_WITHHELD.format(rate=rate))]}
+            for match in SINHALA_FERTILISER_RATE.finditer(text):
+                num = match.group(1) or match.group(2)
+                if not _number_in_evidence(num, grounded_text):
+                    rate = f"{num} kg/ha"
+                    record("ungrounded_dosage", f"ungrounded fertiliser rate: {match.group(0).strip()}")
                     return {"messages": [AIMessage(id=last.id, content=UNGROUNDED_DOSE_WITHHELD.format(rate=rate))]}
 
         return None

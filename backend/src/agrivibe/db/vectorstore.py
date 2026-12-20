@@ -7,6 +7,7 @@ from langchain_pinecone import PineconeVectorStore
 from pinecone import Pinecone, ServerlessSpec
 
 from agrivibe.config import Settings
+from agrivibe.core.language import normalize_query_for_retrieval
 from agrivibe.core.reranker import Reranker, rerank
 
 # The three document classes FieldOracle serves. Every chunk stores one of these
@@ -67,7 +68,8 @@ def search_chunks(
     Returns:
         Up to k (document, similarity score) pairs, best match first.
     """
+    normalized_query = normalize_query_for_retrieval(query)
     search_filter = {"category": category} if category else None
     fetch_k = max(reranker.candidates, k) if reranker else k
-    hits = vector_store.similarity_search_with_score(query, k=fetch_k, filter=search_filter)
-    return rerank(reranker, query, hits, k)
+    hits = vector_store.similarity_search_with_score(normalized_query, k=fetch_k, filter=search_filter)
+    return rerank(reranker, normalized_query, hits, k)
