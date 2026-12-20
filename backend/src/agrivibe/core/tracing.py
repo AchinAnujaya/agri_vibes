@@ -6,12 +6,12 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableConfig
-from langfuse import Langfuse
+from langfuse import Langfuse, propagate_attributes
 from langfuse.api import NotFoundError
 from langfuse.langchain import CallbackHandler
 
 from agrivibe.config import Settings
-from agrivibe.core.guardrails import redact_phones
+from agrivibe.core.guardrails import guardrail_tags, redact_pii
 
 
 def create_langfuse(settings: Settings) -> Langfuse | None:
@@ -30,7 +30,7 @@ def create_langfuse(settings: Settings) -> Langfuse | None:
         secret_key=settings.langfuse_secret_key.get_secret_value(),
         base_url=settings.langfuse_base_url,
         environment=settings.langfuse_environment,
-        mask=lambda *, data, **_: redact_phones(data),
+        mask=lambda *, data, **_: redact_pii(data),
     )
 
 
@@ -67,16 +67,36 @@ class Observability:
         trace_id = self.client.create_trace_id()
         return trace_id, CallbackHandler(public_key=self.public_key, trace_context={"trace_id": trace_id})
 
-    def record_events(self, trace_id: str, events: list[tuple[str, str]]) -> None:
-        """Turns the turn's guardrail events into scores: one categorical score per guardrail that fired,
-        and a numeric `tool_errors` count on every trace (zero included, so the rate can be computed)."""
+    def record_events(
+        self, trace_id: str, events: list[tuple[str, str]], tags: list[str] | None = None
+    ) -> list[str]:
+        """Turns the turn's guardrail events into scores and trace tags: one categorical score per guardrail that
+        fired, dynamic trace tags (`guardrails:blocked`, `guardrail:<reason>`), and a numeric `tool_errors` count."""
         counts = Counter(name for name, _ in events)
         self.client.create_score(trace_id=trace_id, name="tool_errors", value=float(counts.pop("tool_error", 0)))
         for name, detail in events:
             if name in counts:
                 self.client.create_score(
-                    trace_id=trace_id, name="guardrail", value=name, data_type="CATEGORICAL", comment=detail
+                    trace_id=trace_id,
+                    name="guardrail",
+                    value=name,
+                    data_type="CATEGORICAL",
+                    comment=redact_pii(detail),
                 )
+        event_tags = guardrail_tags(events)
+        merged_tags = list(dict.fromkeys([*(tags or []), *event_tags]))
+        if event_tags and hasattr(self.client, "start_as_current_observation"):
+            with (
+                propagate_attributes(tags=merged_tags),
+                self.client.start_as_current_observation(
+                    trace_context={"trace_id": trace_id},
+                    name="guardrails",
+                    as_type="guardrail",
+                    output={"triggered": sorted(counts), "tags": merged_tags},
+                ),
+            ):
+                pass
+        return merged_tags
 
     def feedback(self, trace_id: str, positive: bool, comment: str | None = None) -> None:
         """Stores a farmer's 👍/👎 on a trace as the `user_feedback` score."""
@@ -122,7 +142,7 @@ def run_config(
         config["metadata"] = {"langfuse_session_id": thread_id}
         if user_id:
             config["metadata"]["langfuse_user_id"] = user_id
-        if tags:
+        if tags is not None:
             config["metadata"]["langfuse_tags"] = tags
     return config
 
