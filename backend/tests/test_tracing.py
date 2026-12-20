@@ -84,7 +84,6 @@ def test_prompt_link_is_rendered_before_each_model_with_the_same_parent():
 
 def test_observability_records_guardrail_scores_and_blocking_tags(client, vector_store):
     from contextlib import nullcontext
-    from types import SimpleNamespace
 
     scores = []
     observations = []

@@ -16,7 +16,7 @@ from agrivibe.main import app
 from agrivibe.service.knowledge import KnowledgeService
 from tests.conftest import upload
 from tests.fakes import FakeReranker
-from tests.test_chat import FIELD_STATE, MINNERIYA, REQUIREMENTS, calls, chat, use_orchestrator
+from tests.test_chat import REQUIREMENTS, calls, chat, use_orchestrator
 from tests.test_guardrails import never_flagged
 
 ON = Settings(_env_file=None, guardrails=True)
