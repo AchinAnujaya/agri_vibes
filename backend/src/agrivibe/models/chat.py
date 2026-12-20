@@ -4,6 +4,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from agrivibe.core.language import DetectedLanguage, LanguagePreference, ResponseLanguage
+
 
 class ChatRequest(BaseModel):
     """A message from the farmer to AgriVibe."""
@@ -19,6 +21,10 @@ class ChatRequest(BaseModel):
         default=None,
         max_length=200,
         description="The conversation to continue. Leave empty to start a new one; the response returns its id.",
+    )
+    language: LanguagePreference = Field(
+        default="auto",
+        description="Preferred response language: 'auto' detects English/Sinhala/mixed from the message, or force 'en'/'si'.",
     )
 
 
@@ -56,6 +62,14 @@ class ChatResponse(BaseModel):
     guardrails: list[str] = Field(
         default_factory=list,
         description="Guardrails that fired on this turn, and tool_error when a tool failed (Lesson 3).",
+    )
+    detected_language: DetectedLanguage = Field(
+        default="en",
+        description="Detected language of the farmer's message: 'en', 'si', or 'mixed' (Case 7).",
+    )
+    response_language: ResponseLanguage = Field(
+        default="en",
+        description="Target language used for AgriVibe's response: 'en' or 'si' (Case 7).",
     )
 
 

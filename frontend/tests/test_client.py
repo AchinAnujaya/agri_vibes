@@ -138,3 +138,20 @@ def test_lesson2_does_not_call_missing_saved_conversation_routes():
         client.get_thread("old-thread")
     with pytest.raises(BackendUnavailable, match="does not support deleting"):
         client.delete_thread("old-thread")
+
+
+def test_optional_language_preference_is_sent_only_when_not_auto():
+    bodies = []
+
+    def handler(request):
+        bodies.append(json.loads(request.read()))
+        return httpx.Response(200, json={**TURN, "thread_id": "thread-1"})
+
+    client = client_answering(handler)
+    client.chat("Is my field stressed?", language="auto")
+    client.chat("Is my field stressed?", language="si")
+
+    assert bodies == [
+        {"message": "Is my field stressed?", "thread_id": None},
+        {"message": "Is my field stressed?", "thread_id": None, "language": "si"},
+    ]

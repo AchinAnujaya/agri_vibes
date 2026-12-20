@@ -6,6 +6,7 @@ from langgraph.types import Checkpointer
 from agrivibe.agents.orchestrator.memory import AgriVibeState, FarmerContext, remember_the_farm
 from agrivibe.agents.orchestrator.prompts import SYSTEM_PROMPT
 from agrivibe.agents.orchestrator.tools import make_specialist_tools, save_requirements
+from agrivibe.core.language import localize_response
 from agrivibe.core.mcp import FieldSat, pick_tools
 
 
@@ -50,7 +51,7 @@ def build_orchestrator(
         model,
         tools=tools,
         system_prompt=fieldsat.prompt(SYSTEM_PROMPT),
-        middleware=[*guardrails, remember_the_farm],
+        middleware=[*guardrails, remember_the_farm, localize_response],
         state_schema=AgriVibeState,
         context_schema=FarmerContext,
         checkpointer=checkpointer,
